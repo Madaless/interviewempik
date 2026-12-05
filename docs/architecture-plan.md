@@ -10,7 +10,7 @@
 | Dostęp do danych | `NamedParameterJdbcTemplate` + ręczne repozytoria | Dynamiczne filtry, operacje masowe (`unnest`, `COPY`) i pełna kontrola nad SQL. EAV i JPA to typowe źródło N+1 | JPA/Hibernate, Spring Data JDBC, jOOQ (szczegóły niżej) |
 | Baza | PostgreSQL 16 | `pg_trgm` do wyszukiwania fragmentu nazwy, częściowe indeksy, `COPY` w generatorze | MySQL, Elasticsearch (zbędny przy tej skali) |
 | Migracje | Flyway | Wersjonowany schemat w repo | Liquibase |
-| Frontend | Vite, React 18, TypeScript | Szybki dev-loop | Next.js (SSR niepotrzebny w narzędziu wewnętrznym) |
+| Frontend | Vite, React 19, TypeScript | Szybki dev-loop | Next.js (SSR niepotrzebny w narzędziu wewnętrznym) |
 | Stan serwera | TanStack Query | Cache, invalidacja, polling statusu zadania masowego | Redux Toolkit Query, globalny store (niepotrzebny) |
 | Stan listy | URL (`useSearchParams`) | Przetrwa odświeżenie i daje link do wysłania koledze **za darmo**, jedno źródło prawdy | localStorage (nie da się go udostępnić) |
 | Formularze | react-hook-form + walidacja z backendu | Dynamiczne pola. Backend jest autorytetem, front robi tylko walidację „UX-ową” | Formik |
