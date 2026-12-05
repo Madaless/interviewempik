@@ -110,6 +110,50 @@ public class ProductRepository {
                 rows.add(valueParams(productId, attributeId, position, attributeValues.get(position)));
             }
         });
+        insertValues(rows);
+    }
+
+    /**
+     * Locks the rows for the rest of the transaction. Always in id order, so two bulk batches (or a batch and a
+     * form save, which locks a single row) cannot deadlock on each other.
+     */
+    public List<ProductRow> lockForUpdate(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query("SELECT " + PRODUCT_COLUMNS + " FROM product WHERE id IN (:ids) ORDER BY id FOR UPDATE",
+                Map.of("ids", ids), PRODUCT_MAPPER);
+    }
+
+    /** Replaces the values of one attribute on many products (bulk change); other attributes stay untouched. */
+    public void replaceAttributeValues(long attributeId, Map<Long, List<TypedValue>> valuesByProduct) {
+        if (valuesByProduct.isEmpty()) {
+            return;
+        }
+        jdbc.update("DELETE FROM product_attribute_value WHERE attribute_id = :attributeId AND product_id IN (:ids)",
+                new MapSqlParameterSource("attributeId", attributeId).addValue("ids", valuesByProduct.keySet()));
+
+        List<SqlParameterSource> rows = new ArrayList<>();
+        valuesByProduct.forEach((productId, values) -> {
+            for (int position = 0; position < values.size(); position++) {
+                rows.add(valueParams(productId, attributeId, position, values.get(position)));
+            }
+        });
+        insertValues(rows);
+    }
+
+    /**
+     * Records a change made outside the form: bumps the version, so a form opened before the change gets a
+     * conflict on save instead of silently overwriting it.
+     */
+    public void markModified(Collection<Long> ids) {
+        if (!ids.isEmpty()) {
+            jdbc.update("UPDATE product SET version = version + 1, updated_at = now() WHERE id IN (:ids)",
+                    Map.of("ids", ids));
+        }
+    }
+
+    private void insertValues(List<SqlParameterSource> rows) {
         if (!rows.isEmpty()) {
             jdbc.batchUpdate("""
                     INSERT INTO product_attribute_value

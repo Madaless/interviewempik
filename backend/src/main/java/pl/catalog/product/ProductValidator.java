@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongFunction;
 
 import static pl.catalog.common.FieldError.attributeField;
 
@@ -125,28 +126,57 @@ public class ProductValidator {
                 return;
             }
 
-            Set<TypedValue> parsed = new LinkedHashSet<>();
-            for (Object raw : rawValues) {
-                parse(raw, attribute.get(), field, errors).ifPresent(parsed::add);
-            }
-            if (!attribute.get().multiValued() && parsed.size() > 1) {
-                errors.add(new FieldError(field, "Atrybut „" + attribute.get().name() + "” przyjmuje jedną wartość."));
-                return;
-            }
+            List<TypedValue> parsed = parseValues(attribute.get(), rawValues, field, errors);
             if (!parsed.isEmpty()) {
-                result.put(attributeId, List.copyOf(parsed));
-                parsed.stream()
-                        .filter(v -> v instanceof TypedValue.DictionaryRef)
-                        .forEach(v -> dictionaryIdsToCheck.add(((TypedValue.DictionaryRef) v).dictionaryValueId()));
+                result.put(attributeId, parsed);
+                dictionaryIdsToCheck.addAll(dictionaryIds(parsed));
             }
         });
 
-        verifyDictionaryMembership(result, dictionaryIdsToCheck, errors);
+        verifyDictionaryMembership(result, dictionaryIdsToCheck, errors, FieldError::attributeField);
         return result;
     }
 
+    /**
+     * Values of a single attribute outside of a whole product (bulk change): the same parsing, cardinality and
+     * dictionary rules as in the product form. Empty input gives an empty list.
+     */
+    public List<TypedValue> validateValues(Attribute attribute, List<?> rawValues, String field) {
+        List<FieldError> errors = new ArrayList<>();
+        List<TypedValue> parsed = parseValues(attribute, rawValues, field, errors);
+        if (errors.isEmpty()) {
+            verifyDictionaryMembership(Map.of(attribute.id(), parsed), dictionaryIds(parsed), errors, id -> field);
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+        return parsed;
+    }
+
+    /** Parses and de-duplicates; an error for any value, or too many values, is added to {@code errors}. */
+    private static List<TypedValue> parseValues(Attribute attribute, List<?> rawValues, String field,
+                                                List<FieldError> errors) {
+        Set<TypedValue> parsed = new LinkedHashSet<>();
+        for (Object raw : rawValues) {
+            parse(raw, attribute, field, errors).ifPresent(parsed::add);
+        }
+        if (!attribute.multiValued() && parsed.size() > 1) {
+            errors.add(new FieldError(field, "Atrybut „" + attribute.name() + "” przyjmuje jedną wartość."));
+            return List.of();
+        }
+        return List.copyOf(parsed);
+    }
+
+    private static List<Long> dictionaryIds(List<TypedValue> values) {
+        return values.stream()
+                .filter(v -> v instanceof TypedValue.DictionaryRef)
+                .map(v -> ((TypedValue.DictionaryRef) v).dictionaryValueId())
+                .toList();
+    }
+
     /** One batch query for all dictionary ids; each must exist and belong to the dictionary of its attribute. */
-    private void verifyDictionaryMembership(Map<Long, List<TypedValue>> values, List<Long> ids, List<FieldError> errors) {
+    private void verifyDictionaryMembership(Map<Long, List<TypedValue>> values, List<Long> ids, List<FieldError> errors,
+                                            LongFunction<String> fieldOf) {
         if (ids.isEmpty()) {
             return;
         }
@@ -156,7 +186,7 @@ public class ProductValidator {
                 if (value instanceof TypedValue.DictionaryRef(long id)) {
                     DictionaryValue dictionaryValue = found.get(id);
                     if (dictionaryValue == null || dictionaryValue.attributeId() != attributeId) {
-                        errors.add(new FieldError(attributeField(attributeId),
+                        errors.add(new FieldError(fieldOf.apply(attributeId),
                                 "Wybrana wartość nie istnieje w słowniku tego atrybutu."));
                     }
                 }

@@ -13,7 +13,11 @@ import pl.catalog.schema.CatalogSchemaProvider;
  * Base for API tests: full application against a real PostgreSQL (Testcontainers).
  * Each test starts from an empty catalog with the small {@link TestCatalog} fixture loaded.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        // Tests drive the bulk worker themselves; tiny batches make multi-batch jobs cheap to test.
+        "catalog.bulk.worker.enabled=false",
+        "catalog.bulk.batch-size=2"
+})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
@@ -32,7 +36,8 @@ public abstract class IntegrationTest {
     @BeforeEach
     void resetDatabase() {
         jdbc.execute("""
-                TRUNCATE product_attribute_value, product, dictionary_value, category_attribute, attribute, category
+                TRUNCATE bulk_job_item, bulk_job, product_attribute_value, product, dictionary_value,
+                         category_attribute, attribute, category
                 RESTART IDENTITY CASCADE""");
         catalog = TestCatalog.create(jdbc);
         schemaProvider.reload();

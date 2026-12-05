@@ -65,6 +65,15 @@ public class ProductListService {
         return new CompletenessSummary(completeness.filled(), completeness.required());
     }
 
+    /** The checks the list applies to its filters; bulk changes over "all matching products" reuse them. */
+    public void validateFilter(ProductFilter filter) {
+        List<FieldError> errors = new ArrayList<>();
+        validateDictionaryFilter(filter, errors);
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+    }
+
     /** A dictionary value given together with its attribute must belong to that attribute's dictionary. */
     private void validateDictionaryFilter(ProductFilter filter, List<FieldError> errors) {
         if (filter.dictionaryValueId() == null) {
