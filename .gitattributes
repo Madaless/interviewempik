@@ -1,0 +1,5 @@
+* text=auto
+# Shell scripts must keep LF, otherwise they break inside Linux containers
+*.sh text eol=lf
+mvnw text eol=lf
+*.cmd text eol=crlf

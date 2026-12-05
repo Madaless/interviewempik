@@ -1,0 +1,18 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Backend
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+*.local
+
+# Env
+.env
