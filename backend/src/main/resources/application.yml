@@ -1,6 +1,12 @@
 spring:
   application:
     name: product-catalog
+  # Request handling and background jobs run on virtual threads. Since Java 24 (JEP 491)
+  # they no longer pin carrier threads inside synchronized blocks (JDBC driver, Hikari).
+  # The real concurrency limit stays the Hikari pool below.
+  threads:
+    virtual:
+      enabled: true
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/catalog}
     username: ${DB_USER:catalog}

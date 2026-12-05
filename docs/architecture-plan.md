@@ -6,7 +6,7 @@
 
 | Warstwa | Wybór | Dlaczego | Rozważane alternatywy |
 |---|---|---|---|
-| Backend | Java 21, Spring Boot 3, Spring Web | Standard, rekordy, sealed types i virtual threads | Kotlin, Quarkus |
+| Backend | Java 25 (LTS), Spring Boot 4, Spring MVC | Aktualny LTS i wspierana linia frameworka. Wątki wirtualne bez pinningu na `synchronized` (JEP 491), rekordy, sealed types | Java 21 + Boot 3.5 (linia 3.x bez darmowego wsparcia), Kotlin, Quarkus |
 | Dostęp do danych | `NamedParameterJdbcTemplate` + ręczne repozytoria | Dynamiczne filtry, operacje masowe (`unnest`, `COPY`) i pełna kontrola nad SQL. EAV i JPA to typowe źródło N+1 | JPA/Hibernate, Spring Data JDBC, jOOQ (szczegóły niżej) |
 | Baza | PostgreSQL 16 | `pg_trgm` do wyszukiwania fragmentu nazwy, częściowe indeksy, `COPY` w generatorze | MySQL, Elasticsearch (zbędny przy tej skali) |
 | Migracje | Flyway | Wersjonowany schemat w repo | Liquibase |

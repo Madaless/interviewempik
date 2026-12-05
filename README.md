@@ -20,6 +20,8 @@ Porty można zmienić zmiennymi `FRONTEND_PORT`, `BACKEND_PORT`, `POSTGRES_PORT`
 
 ## Rozwój lokalny
 
+Backend wymaga JDK 25 (sam `docker compose` nie wymaga lokalnego JDK).
+
 ```bash
 docker compose up -d postgres            # sama baza
 cd backend && ./mvnw spring-boot:run     # API na :8080
@@ -29,6 +31,8 @@ cd frontend && npm install && npm run dev  # UI na :5173, /api proxowane na :808
 ## Testy
 
 ```bash
-cd backend && ./mvnw test     # wymaga działającego Dockera (Testcontainers)
+cd backend && ./mvnw test     # wymaga JDK 25 i działającego Dockera (Testcontainers)
 cd frontend && npm test
 ```
+
+Bez lokalnego JDK 25: `backend/mvnw-docker.sh test` uruchamia Mavena w kontenerze z JDK 25.
