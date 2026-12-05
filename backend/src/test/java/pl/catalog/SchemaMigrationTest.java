@@ -1,21 +1,13 @@
 package pl.catalog;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-class SchemaMigrationTest {
-
-    @Autowired
-    JdbcTemplate jdbc;
+/** Shares the Spring context (and the PostgreSQL container) with the other integration tests. */
+class SchemaMigrationTest extends IntegrationTest {
 
     @Test
     void migrationsCreateCoreTables() {

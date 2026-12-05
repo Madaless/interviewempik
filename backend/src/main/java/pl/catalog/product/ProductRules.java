@@ -1,0 +1,51 @@
+package pl.catalog.product;
+
+import pl.catalog.schema.EffectiveAttribute;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The single home of the completeness rule and the ACTIVE invariant.
+ *
+ * <p>Every write path (product form, bulk change) must go through here, which is what makes the invariant
+ * "an ACTIVE product never misses a required attribute" hold at all times and not only at activation.
+ */
+public final class ProductRules {
+
+    private ProductRules() {
+    }
+
+    public static Completeness completeness(Collection<EffectiveAttribute> effectiveAttributes,
+                                            Map<Long, ? extends Collection<?>> values) {
+        List<Long> requiredIds = effectiveAttributes.stream()
+                .filter(EffectiveAttribute::required)
+                .map(EffectiveAttribute::attributeId)
+                .toList();
+        List<Long> missing = requiredIds.stream()
+                .filter(id -> values.get(id) == null || values.get(id).isEmpty())
+                .toList();
+        return new Completeness(requiredIds.size() - missing.size(), requiredIds.size(), missing);
+    }
+
+    public static boolean satisfiesStatus(ProductStatus status, Completeness completeness) {
+        return status != ProductStatus.ACTIVE || completeness.isComplete();
+    }
+
+    /**
+     * @param filled             required attributes that have at least one value
+     * @param required           all required attributes of the category, inherited ones included
+     * @param missingAttributeIds required attributes without a value
+     */
+    public record Completeness(int filled, int required, List<Long> missingAttributeIds) {
+
+        public Completeness {
+            missingAttributeIds = List.copyOf(missingAttributeIds);
+        }
+
+        public boolean isComplete() {
+            return missingAttributeIds.isEmpty();
+        }
+    }
+}
