@@ -6,8 +6,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     // In dev the SPA talks to the backend through the same origin, exactly like behind nginx in Docker.
+    // API_URL lets the dev server talk to the backend from docker compose (http://localhost:8081).
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.API_URL ?? 'http://localhost:8080',
     },
   },
   test: {
