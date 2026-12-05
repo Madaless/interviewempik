@@ -29,6 +29,14 @@ public class DictionaryService {
         return repository.search(attributeId, DictionaryText.normalize(query), boundedLimit);
     }
 
+    public DictionaryValue get(long attributeId, long valueId) {
+        DictionaryValue value = repository.findByIds(List.of(valueId)).get(valueId);
+        if (value == null || value.attributeId() != attributeId) {
+            throw new NotFoundException("Wartość słownika " + valueId + " nie istnieje.");
+        }
+        return value;
+    }
+
     /**
      * Adds a value straight from the product form. Idempotent: if an equal value already exists
      * (ignoring case and whitespace) it is returned instead, so the user simply gets it selected.

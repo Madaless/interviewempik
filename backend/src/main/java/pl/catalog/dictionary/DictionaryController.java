@@ -29,6 +29,12 @@ class DictionaryController {
         return service.search(attributeId, q, limit).stream().map(DictionaryValueDto::of).toList();
     }
 
+    /** Used to restore a filter label from a shared link, where only the id is in the URL. */
+    @GetMapping("/{valueId}")
+    DictionaryValueDto get(@PathVariable long attributeId, @PathVariable long valueId) {
+        return DictionaryValueDto.of(service.get(attributeId, valueId));
+    }
+
     /** 201 when the value was added, 200 when an equal value already existed and is returned instead. */
     @PostMapping
     ResponseEntity<CreatedDictionaryValueDto> create(@PathVariable long attributeId,

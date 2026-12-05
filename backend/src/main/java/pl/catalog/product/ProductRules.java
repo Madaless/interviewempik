@@ -3,8 +3,10 @@ package pl.catalog.product;
 import pl.catalog.schema.EffectiveAttribute;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The single home of the completeness rule and the ACTIVE invariant.
@@ -19,12 +21,24 @@ public final class ProductRules {
 
     public static Completeness completeness(Collection<EffectiveAttribute> effectiveAttributes,
                                             Map<Long, ? extends Collection<?>> values) {
+        Set<Long> filled = new HashSet<>();
+        values.forEach((attributeId, attributeValues) -> {
+            if (attributeValues != null && !attributeValues.isEmpty()) {
+                filled.add(attributeId);
+            }
+        });
+        return completeness(effectiveAttributes, filled);
+    }
+
+    /** Variant for list pages, which only load which attributes are filled, not the values themselves. */
+    public static Completeness completeness(Collection<EffectiveAttribute> effectiveAttributes,
+                                            Set<Long> filledAttributeIds) {
         List<Long> requiredIds = effectiveAttributes.stream()
                 .filter(EffectiveAttribute::required)
                 .map(EffectiveAttribute::attributeId)
                 .toList();
         List<Long> missing = requiredIds.stream()
-                .filter(id -> values.get(id) == null || values.get(id).isEmpty())
+                .filter(id -> !filledAttributeIds.contains(id))
                 .toList();
         return new Completeness(requiredIds.size() - missing.size(), requiredIds.size(), missing);
     }
