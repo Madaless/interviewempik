@@ -1,14 +1,14 @@
 import type {
   AttributeDefinition,
-  DictionaryValue,
   EffectiveAttribute,
   Product,
   ProductRequest,
   ProductStatus,
 } from '../../../api/types'
+import type { AttributeInputValue } from '../../../components/AttributeValueInput'
 
-/** Numbers are edited as text (decimal comma, partial input); booleans and dictionary values keep their type. */
-export type FormAttributeValue = string | boolean | DictionaryValue
+/** Same as the shared attribute input works with. */
+export type FormAttributeValue = AttributeInputValue
 
 export interface ProductFormValues {
   ean: string
@@ -68,7 +68,8 @@ export function toRequest(values: ProductFormValues, effective: EffectiveAttribu
   }
 }
 
-function toApiValue(attribute: EffectiveAttribute, value: FormAttributeValue): string | number | boolean {
+/** Converts an entered value to its API form: dictionary values by id, numbers parsed. */
+export function toApiValue(attribute: AttributeDefinition, value: FormAttributeValue): string | number | boolean {
   if (typeof value === 'object') return value.id
   if (typeof value === 'boolean') return value
   if (attribute.type === 'NUMBER') {

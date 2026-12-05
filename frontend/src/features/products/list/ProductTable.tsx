@@ -1,4 +1,4 @@
-import { Anchor, Table, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import { Anchor, Checkbox, Table, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { IconArrowDown, IconArrowUp, IconArrowsSort } from '@tabler/icons-react'
 import { Link } from 'react-router'
 
@@ -11,14 +11,27 @@ interface Props {
   items: ProductListItem[]
   sort: SortKey
   onSort: (sort: SortKey) => void
+  isSelected: (id: number) => boolean
+  onSelect: (ids: number[], selected: boolean) => void
 }
 
-export function ProductTable({ items, sort, onSort }: Props) {
+export function ProductTable({ items, sort, onSort, isSelected, onSelect }: Props) {
+  const ids = items.map((p) => p.id)
+  const selectedCount = ids.filter(isSelected).length
+
   return (
     <Table.ScrollContainer minWidth={900}>
       <Table striped highlightOnHover verticalSpacing="xs">
         <Table.Thead>
           <Table.Tr>
+            <Table.Th w={40}>
+              <Checkbox
+                aria-label="Zaznacz wszystkie na tej stronie"
+                checked={selectedCount === ids.length}
+                indeterminate={selectedCount > 0 && selectedCount < ids.length}
+                onChange={(e) => onSelect(ids, e.currentTarget.checked)}
+              />
+            </Table.Th>
             <Table.Th>
               <SortHeader label="Nazwa" field="name" sort={sort} onSort={onSort} />
             </Table.Th>
@@ -33,7 +46,14 @@ export function ProductTable({ items, sort, onSort }: Props) {
         </Table.Thead>
         <Table.Tbody>
           {items.map((product) => (
-            <Table.Tr key={product.id}>
+            <Table.Tr key={product.id} bg={isSelected(product.id) ? 'var(--mantine-color-blue-light)' : undefined}>
+              <Table.Td>
+                <Checkbox
+                  aria-label={`Zaznacz ${product.name}`}
+                  checked={isSelected(product.id)}
+                  onChange={(e) => onSelect([product.id], e.currentTarget.checked)}
+                />
+              </Table.Td>
               <Table.Td>
                 <Anchor component={Link} to={`/products/${product.id}`} fw={500}>
                   {product.name}

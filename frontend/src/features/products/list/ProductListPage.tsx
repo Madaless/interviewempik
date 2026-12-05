@@ -13,10 +13,14 @@ import {
   Title,
 } from '@mantine/core'
 import { IconAlertCircle, IconCheck, IconLink, IconPlus } from '@tabler/icons-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { useProductList } from '../../../api/queries'
 import { formatInteger, pluralize } from '../../../lib/format'
+import { BulkChangeModal } from '../../bulk/BulkChangeModal'
+import { BulkSelectionBar } from '../../bulk/BulkSelectionBar'
+import { type BulkSelection, EMPTY_SELECTION, filterKey, selectionSize, toggleIds } from '../../bulk/bulkModel'
 import { hasActiveFilters, PAGE_SIZE, toApiParams } from './listState'
 import { ProductFilters } from './ProductFilters'
 import { ProductTable } from './ProductTable'
@@ -25,6 +29,19 @@ import { useListState } from './useListState'
 export function ProductListPage() {
   const { state, update } = useListState()
   const { data, isPending, isFetching, isError, error, refetch } = useProductList(toApiParams(state))
+
+  // Selection lives in memory, not in the URL: it is a step of an action, not a view worth sharing.
+  const [selection, setSelection] = useState<BulkSelection>(EMPTY_SELECTION)
+  const [bulkOpened, setBulkOpened] = useState(false)
+  // Other filters would make "selected" mean different products, so changing them clears the selection.
+  const currentFilterKey = filterKey(state)
+  const [selectionFilterKey, setSelectionFilterKey] = useState(currentFilterKey)
+  if (currentFilterKey !== selectionFilterKey) {
+    setSelectionFilterKey(currentFilterKey)
+    setSelection(EMPTY_SELECTION)
+  }
+  const pageIds = data?.items.map((p) => p.id) ?? []
+  const isSelected = (id: number) => selection.kind === 'filter' || selection.ids.has(id)
 
   const total = data?.totalElements ?? 0
   const from = total === 0 ? 0 : (state.page - 1) * PAGE_SIZE + 1
@@ -42,6 +59,17 @@ export function ProductListPage() {
       <Paper withBorder p="md">
         <ProductFilters state={state} update={update} />
       </Paper>
+
+      {selectionSize(selection) > 0 && (
+        <BulkSelectionBar
+          selection={selection}
+          total={total}
+          pageFullySelected={pageIds.length > 0 && pageIds.every(isSelected)}
+          onSelectAllMatching={() => setSelection({ kind: 'filter', total })}
+          onClear={() => setSelection(EMPTY_SELECTION)}
+          onEdit={() => setBulkOpened(true)}
+        />
+      )}
 
       <Group justify="space-between" mih={28}>
         <Text size="sm" c="dimmed">
@@ -85,7 +113,13 @@ export function ProductListPage() {
         <Paper withBorder pos="relative">
           {/* Previous page stays visible while the next one loads (keepPreviousData). */}
           <LoadingOverlay visible={isFetching} overlayProps={{ blur: 0, backgroundOpacity: 0.4 }} loaderProps={{ size: 'sm' }} />
-          <ProductTable items={data.items} sort={state.sort} onSort={(sort) => update({ sort })} />
+          <ProductTable
+            items={data.items}
+            sort={state.sort}
+            onSort={(sort) => update({ sort })}
+            isSelected={isSelected}
+            onSelect={(ids, selected) => setSelection(toggleIds(selection, ids, selected, pageIds))}
+          />
         </Paper>
       )}
 
@@ -102,6 +136,12 @@ export function ProductListPage() {
           />
         </Center>
       )}
+      <BulkChangeModal
+        opened={bulkOpened}
+        onClose={() => setBulkOpened(false)}
+        selection={selection}
+        listState={state}
+      />
     </Stack>
   )
 }

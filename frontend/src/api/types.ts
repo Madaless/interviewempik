@@ -91,3 +91,61 @@ export interface FieldError {
   field: string
   message: string
 }
+
+export type BulkOperation = 'SET' | 'CLEAR'
+export type BulkJobStatus = 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED'
+export type SkipReason = 'NOT_FOUND' | 'ATTRIBUTE_NOT_IN_CATEGORY' | 'WOULD_BREAK_ACTIVE'
+
+export interface ProductFilterRequest {
+  q?: string
+  categoryId?: number
+  status?: ProductStatus
+  attributeId?: number
+  dictionaryValueId?: number
+}
+
+/** Exactly one of `productIds` and `filter`. */
+export interface BulkChangeRequest {
+  attributeId: number
+  operation: BulkOperation
+  values: (string | number | boolean)[]
+  productIds?: number[]
+  filter?: ProductFilterRequest
+}
+
+export interface BulkJob {
+  id: number
+  status: BulkJobStatus
+  attributeId: number
+  attributeName: string
+  operation: BulkOperation
+  /** Values as labels (dictionary values resolved). */
+  values: string[]
+  selection: 'IDS' | 'FILTER'
+  total: number
+  processed: number
+  updated: number
+  unchanged: number
+  skipped: number
+  skippedByReason: { reason: SkipReason; message: string; count: number }[]
+  error?: string
+  createdAt: string
+  startedAt?: string
+  finishedAt?: string
+}
+
+export interface SkippedProduct {
+  productId: number
+  /** Missing when the product was deleted. */
+  name?: string
+  ean?: string
+  reason: SkipReason
+  message: string
+}
+
+export interface SkippedPage {
+  items: SkippedProduct[]
+  page: number
+  size: number
+  totalElements: number
+}

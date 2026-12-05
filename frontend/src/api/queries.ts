@@ -10,6 +10,9 @@ import type {
   Product,
   ProductPage,
   ProductRequest,
+  BulkChangeRequest,
+  BulkJob,
+  SkippedPage,
 } from './types'
 
 /** Query keys in one place, so invalidation cannot drift from the keys used for fetching. */
@@ -23,6 +26,8 @@ export const keys = {
   dictionary: (attributeId: number) => ['dictionary', attributeId] as const,
   dictionarySearch: (attributeId: number, query: string) => ['dictionary', attributeId, 'search', query] as const,
   dictionaryValue: (attributeId: number, valueId: number) => ['dictionary', attributeId, 'value', valueId] as const,
+  bulkJob: (id: number) => ['bulk-changes', id] as const,
+  bulkSkipped: (id: number, page: number) => ['bulk-changes', id, 'skipped', page] as const,
 }
 
 // Catalog metadata changes rarely: cache it for the whole session.
@@ -122,5 +127,40 @@ export function useCreateDictionaryValue(attributeId: number) {
     mutationFn: (value: string) =>
       http.post<CreatedDictionaryValue>(`/attributes/${attributeId}/dictionary-values`, { value }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.dictionary(attributeId) }),
+  })
+}
+
+export function useSubmitBulkChange() {
+  return useMutation({
+    mutationFn: (request: BulkChangeRequest) => http.post<BulkJob>('/bulk-changes', request),
+  })
+}
+
+const isFinished = (job: BulkJob | undefined) => job?.status === 'COMPLETED' || job?.status === 'FAILED'
+
+/** Polls while the job runs; once it is finished, product lists are refetched to show the new values. */
+export function useBulkJob(id: number) {
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: keys.bulkJob(id),
+    queryFn: async ({ signal }) => {
+      const job = await http.get<BulkJob>(`/bulk-changes/${id}`, signal)
+      if (isFinished(job)) {
+        void queryClient.invalidateQueries({ queryKey: keys.products })
+      }
+      return job
+    },
+    refetchInterval: (query) => (isFinished(query.state.data) ? false : 1000),
+    // A finished job never changes again.
+    staleTime: (query) => (isFinished(query.state.data) ? Infinity : 0),
+  })
+}
+
+export function useBulkSkipped(id: number, page: number, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.bulkSkipped(id, page),
+    queryFn: ({ signal }) => http.get<SkippedPage>(`/bulk-changes/${id}/skipped${buildQuery({ page, size: 20 })}`, signal),
+    enabled,
+    placeholderData: keepPreviousData,
   })
 }
