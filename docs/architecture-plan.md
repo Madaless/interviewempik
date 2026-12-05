@@ -1,6 +1,8 @@
 # Plan architektury: katalog produktów
 
-> Wersja robocza do akceptacji. Po zatwierdzeniu staje się podstawą sekcji „Decyzje” w README.
+> Plan spisany przed implementacją i zostawiony bez zmian jako zapis tego, od czego zaczynaliśmy. Stan faktyczny
+> opisuje [README](../README.md), a różnice wypisuje sekcja
+> [„Odstępstwa od pierwotnego planu”](../README.md#odstępstwa-od-pierwotnego-planu).
 
 ## 1. Stos technologiczny
 

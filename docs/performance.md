@@ -56,3 +56,17 @@ Pełny wolumen ładuje się przez `COPY` w ~90 s (w jednej transakcji, razem z b
 - ~73% produktów ACTIVE;
 - wartości na produkt: p10 = 12, mediana 19, p90 = 28;
 - słowniki o rozkładzie Zipfa: najpopularniejsza marka ma ~8% produktów, a większość z 20 tys. wydawnictw występuje rzadko.
+
+## Zmiana masowa
+
+Ten sam zestaw danych, backend w Dockerze. Ustawienie atrybutu „Marka” wszystkim produktom kategorii
+„Elektronika” z podkategoriami (27 059 produktów, partie po 1000):
+
+| Etap | Czas |
+|---|---:|
+| zlecenie: walidacja + zamrożenie selekcji (`INSERT … SELECT` z filtrem listy) | 0,7 s |
+| przetwarzanie, pierwsza wersja (wynik każdego produktu osobnym `UPDATE` w batchu) | ~15 s |
+| przetwarzanie po zmianie (jeden `UPDATE … WHERE product_id IN (…)` na rodzaj wyniku, najwyżej 5 na partię) | ~6 s (z czekaniem do 1 s na worker) |
+
+Daje to ok. 4 500 produktów na sekundę, czyli pełne 200 tys. w niecałą minutę. Partia trzyma blokady
+na 1000 wierszach przez ok. 200 ms, więc zapis z formularza czeka na nią najwyżej tyle.
