@@ -47,8 +47,8 @@
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
+            <!-- compile scope: the data generator uses the driver's COPY API -->
             <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
