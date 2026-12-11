@@ -36,7 +36,7 @@ Frontend z backendem z compose: `API_URL=http://localhost:8081 npm run dev`.
 
 ```bash
 cd backend && ./mvnw test       # 84 testy, JDK 25 + Docker (Testcontainers, prawdziwy PostgreSQL)
-cd frontend && npm test         # 45 testów (Vitest + Testing Library)
+cd frontend && npm test         # 49 testów (Vitest + Testing Library)
 ```
 
 Bez lokalnego JDK 25: `backend/mvnw-docker.sh test` uruchamia Mavena w kontenerze.
@@ -272,9 +272,14 @@ Szczegóły: [docs/performance.md](docs/performance.md#generator).
 
   Zmiana masowa w testach działa na partiach po 2 produkty, więc kilka produktów to już kilka partii.
   Do tego testy jednostkowe dziedziczenia atrybutów, walidatora, EAN i normalizacji słownika.
-- **Frontend (45):** logika bez Reacta, czyli serializacja stanu listy do URL (z popsutymi linkami), walidacja
-  i budowanie żądania formularza, łączenie zmian przy konflikcie, model zmiany masowej. Do tego test komponentu
-  okna konfliktu.
+- **Frontend (49):** logika bez Reacta, czyli serializacja stanu listy do URL (z popsutymi linkami), walidacja
+  i budowanie żądania formularza, łączenie zmian przy konflikcie, model zmiany masowej. Do tego testy komponentów
+  na podstawionym API: formularz (pola z kategorii, blokada zapisu aktywnego produktu z pustym wymaganym polem,
+  ostrzeżenie i potwierdzenie przed usunięciem wartości spoza kategorii, wysłanie wersji, okno konfliktu po 409)
+  oraz samo okno konfliktu.
+
+**CI** (GitHub Actions, [`ci.yml`](.github/workflows/ci.yml)) przy każdym pushu uruchamia testy backendu na JDK 25
+z prawdziwym PostgreSQL, lint, testy i build frontendu oraz build obrazów Dockera.
 
 Brakuje testów E2E (Playwright). Przepływy przetestowałem ręcznie w przeglądarce na pełnych danych: lista i link,
 formularz, konflikt i łączenie, zmiana kategorii, zmiana masowa.
